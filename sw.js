@@ -1,4 +1,4 @@
-const CACHE_NAME = 'peersync-v2-cache';
+const CACHE_NAME = 'peersync-v3-cache';
 const ASSETS_TO_CACHE = [
     './index.html',
     './manifest.json',
@@ -7,7 +7,7 @@ const ASSETS_TO_CACHE = [
     'https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css'
 ];
 
-// Installation du Service Worker et mise en cache des assets
+// Installation du Service Worker et mise en cache des assets v3
 self.addEventListener('install', (event) => {
     event.waitUntil(
         caches.open(CACHE_NAME).then((cache) => {
@@ -17,7 +17,7 @@ self.addEventListener('install', (event) => {
     self.skipWaiting();
 });
 
-// Activation et nettoyage des anciens caches
+// Activation et nettoyage des anciens caches (v1 et v2)
 self.addEventListener('activate', (event) => {
     event.waitUntil(
         caches.keys().then((keys) => {
