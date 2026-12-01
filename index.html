@@ -3,14 +3,12 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-    <title>PeerSync AI v2 - P2P & Intelligence Locale</title>
-    <!-- Configuration PWA -->
+    <title>PeerSync AI v3 - P2P, Scanner & IA</title>
     <link rel="manifest" href="manifest.json">
     <meta name="theme-color" content="#4f46e5">
     <meta name="apple-mobile-web-app-capable" content="yes">
     <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 
-    <!-- Tailwind CSS -->
     <script src="https://cdn.tailwindcss.com"></script>
     <script>
         tailwind.config = {
@@ -24,7 +22,6 @@
             }
         }
     </script>
-    <!-- PeerJS pour le WebRTC P2P -->
     <script src="https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js"></script>
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
 </head>
@@ -64,7 +61,7 @@
                 </button>
             </div>
             <p class="text-xs text-slate-400 leading-relaxed">
-                Entre ta clé API Google Gemini. Elle reste enregistrée localement sur ton appareil pour analyser et résumer tes notes du coffre.
+                Entre ta clé API Google Gemini pour activer l'analyseur de documents, le scanner photo et le résumé automatique.
             </p>
             <input type="password" id="gemini-api-key" placeholder="AIzaSy..." 
                 class="w-full bg-slate-950 border border-slate-800 rounded-xl px-3 py-2.5 text-sm text-white focus:outline-none focus:border-indigo-500 font-mono">
@@ -77,7 +74,7 @@
     <!-- Corps principal -->
     <main class="flex-1 p-4 max-w-md mx-auto w-full pb-24 space-y-4">
 
-        <!-- ONGLET 1 : CONNEXION & TRANSFERT P2P -->
+        <!-- ONGLET 1 : CONNEXION & P2P (TRANSFERT + CHAT) -->
         <section id="tab-transfer" class="space-y-4">
             <div class="bg-slate-900/60 border border-slate-800/80 rounded-2xl p-4 shadow-xl">
                 <h2 class="text-sm font-semibold text-slate-300 mb-3 flex items-center">
@@ -96,18 +93,34 @@
                 </div>
             </div>
 
+            <!-- Chat P2P en direct -->
+            <div id="chat-panel" class="bg-slate-900/60 border border-slate-800/80 rounded-2xl p-4 shadow-xl opacity-50 pointer-events-none transition space-y-3">
+                <h2 class="text-sm font-semibold text-slate-300 flex items-center">
+                    <i class="fa-solid fa-comments text-indigo-400 mr-2"></i> Chat P2P Sécurisé
+                </h2>
+                <div id="chat-messages" class="bg-slate-950 border border-slate-800 rounded-xl p-3 h-36 overflow-y-auto space-y-2 text-xs">
+                    <p class="text-slate-500 italic text-center">Aucun message. Discutez en direct sans réseau !</p>
+                </div>
+                <div class="flex space-x-2">
+                    <input type="text" id="chat-input" placeholder="Écrire un message..." onkeypress="if(event.key==='K'||event.key==='Enter')app.sendChatMessage()"
+                        class="flex-1 bg-slate-950 border border-slate-800 rounded-xl px-3 py-2 text-xs focus:outline-none focus:border-indigo-500">
+                    <button onclick="app.sendChatMessage()" class="bg-indigo-600 hover:bg-indigo-500 px-3 py-2 rounded-xl text-xs font-medium transition">
+                        <i class="fa-solid fa-paper-plane"></i>
+                    </button>
+                </div>
+            </div>
+
             <!-- Zone d'envoi de fichiers -->
             <div id="transfer-panel" class="bg-slate-900/60 border border-slate-800/80 rounded-2xl p-4 shadow-xl opacity-50 pointer-events-none transition">
                 <h2 class="text-sm font-semibold text-slate-300 mb-3 flex items-center">
                     <i class="fa-solid fa-paper-plane text-indigo-400 mr-2"></i> Partage de Fichiers Instantané
                 </h2>
-                <label class="border-2 border-dashed border-slate-800 hover:border-indigo-500/50 rounded-xl p-6 flex flex-col items-center justify-center cursor-pointer transition block">
-                    <i class="fa-solid fa-cloud-arrow-up text-3xl text-indigo-400 mb-2"></i>
-                    <span class="text-xs text-slate-300 font-medium text-center">Sélectionner un fichier (PDF, Images, Vidéo, APK...)</span>
+                <label class="border-2 border-dashed border-slate-800 hover:border-indigo-500/50 rounded-xl p-5 flex flex-col items-center justify-center cursor-pointer transition block">
+                    <i class="fa-solid fa-cloud-arrow-up text-2xl text-indigo-400 mb-1.5"></i>
+                    <span class="text-xs text-slate-300 font-medium text-center">Sélectionner un fichier (PDF, Images, APK...)</span>
                     <input type="file" id="file-input" onchange="app.sendFile(this)" class="hidden">
                 </label>
-                <!-- Barre de progression -->
-                <div id="progress-container" class="mt-4 hidden space-y-1">
+                <div id="progress-container" class="mt-3 hidden space-y-1">
                     <div class="flex justify-between text-xs text-slate-400">
                         <span id="transfer-status-text">Transfert en cours...</span>
                         <span id="transfer-pct">0%</span>
@@ -129,7 +142,7 @@
             </div>
         </section>
 
-        <!-- ONGLET 2 : COFFRE & INTELLIGENCE ARTIFICIELLE -->
+        <!-- ONGLET 2 : COFFRE, SCANNER & IA -->
         <section id="tab-vault" class="space-y-4 hidden">
             
             <!-- Assistant IA du Coffre -->
@@ -144,26 +157,24 @@
                 </div>
                 
                 <div class="flex space-x-2">
-                    <input type="text" id="ai-prompt" placeholder="Pose une question sur tes notes..." 
+                    <input type="text" id="ai-prompt" placeholder="Pose une question sur tes notes ou photos..." 
                         class="flex-1 bg-slate-950/90 border border-slate-800 rounded-xl px-3 py-2 text-sm focus:outline-none focus:border-indigo-500">
                     <button onclick="app.askVaultAI()" id="ai-ask-btn" class="bg-indigo-600 hover:bg-indigo-500 px-3.5 py-2 rounded-xl text-sm font-medium transition shadow-lg shadow-indigo-600/20 flex items-center justify-center">
                         <i class="fa-solid fa-paper-plane"></i>
                     </button>
                 </div>
 
-                <!-- Actions rapides IA -->
                 <div class="flex space-x-2 overflow-x-auto pb-1">
-                    <button onclick="app.quickAIAction('Fais une synthèse claire et structurée de toutes les notes de mon coffre.')" 
+                    <button onclick="app.quickAIAction('Fais une synthèse claire et structurée de toutes les notes et documents de mon coffre.')" 
                         class="text-[11px] bg-slate-900/90 hover:bg-slate-800 border border-slate-700/80 text-slate-300 px-2.5 py-1.5 rounded-lg shrink-0 transition">
                         <i class="fa-solid fa-list-check text-indigo-400 mr-1"></i> Résumer tout
                     </button>
-                    <button onclick="app.quickAIAction('Extrais les points clés, chiffres importants et actions à retenir de mes notes.')" 
+                    <button onclick="app.quickAIAction('Extrais les points clés et actions à retenir.')" 
                         class="text-[11px] bg-slate-900/90 hover:bg-slate-800 border border-slate-700/80 text-slate-300 px-2.5 py-1.5 rounded-lg shrink-0 transition">
                         <i class="fa-solid fa-bolt text-amber-400 mr-1"></i> Points clés
                     </button>
                 </div>
 
-                <!-- Zone de réponse IA -->
                 <div id="ai-response-box" class="hidden bg-slate-950/90 border border-indigo-500/30 rounded-xl p-3 text-xs text-slate-200 leading-relaxed space-y-2">
                     <div class="flex justify-between items-center border-b border-slate-800 pb-1.5">
                         <span class="font-semibold text-indigo-400 flex items-center">
@@ -177,46 +188,50 @@
                 </div>
             </div>
 
-            <!-- Ajout de note au coffre -->
-            <div class="bg-slate-900/60 border border-slate-800/80 rounded-2xl p-4 shadow-xl space-y-3">
-                <h2 class="text-sm font-semibold text-slate-300 flex items-center">
-                    <i class="fa-solid fa-file-circle-plus text-indigo-400 mr-2"></i> Ajouter au Coffre Local
-                </h2>
-                <textarea id="vault-note" placeholder="Colle un texte, un cours, un rapport ou une idée à indexer hors-ligne..." 
-                    class="w-full bg-slate-950 border border-slate-800 rounded-xl p-3 text-sm focus:outline-none focus:border-indigo-500 h-20 resize-none"></textarea>
-                <button onclick="app.saveNote()" class="w-full bg-slate-800 hover:bg-slate-700 border border-slate-700 py-2 rounded-xl text-sm font-medium transition">
-                    Sauvegarder & Indexer
+            <!-- Scanner Caméra & Ajout Texte -->
+            <div class="grid grid-cols-2 gap-2">
+                <label class="bg-indigo-600/20 hover:bg-indigo-600/30 border border-indigo-500/40 rounded-2xl p-3 flex flex-col items-center justify-center cursor-pointer transition text-center">
+                    <i class="fa-solid fa-camera text-indigo-400 text-lg mb-1"></i>
+                    <span class="text-xs font-medium text-indigo-200">Scanner Photo (Caméra)</span>
+                    <input type="file" accept="image/*" capture="environment" onchange="app.scanCameraDocument(this)" class="hidden">
+                </label>
+                <button onclick="app.saveNote()" class="bg-slate-900 hover:bg-slate-800 border border-slate-800 rounded-2xl p-3 flex flex-col items-center justify-center transition text-center">
+                    <i class="fa-solid fa-file-pen text-slate-300 text-lg mb-1"></i>
+                    <span class="text-xs font-medium text-slate-300">Ajouter du texte</span>
                 </button>
             </div>
 
-            <!-- Liste et filtre des notes -->
+            <textarea id="vault-note" placeholder="Écris ou colle une note à indexer dans le coffre..." 
+                class="w-full bg-slate-900/60 border border-slate-800 rounded-xl p-3 text-sm focus:outline-none focus:border-indigo-500 h-20 resize-none"></textarea>
+
+            <!-- Liste des documents -->
             <div class="bg-slate-900/60 border border-slate-800/80 rounded-2xl p-4 shadow-xl space-y-3">
                 <div class="flex justify-between items-center">
-                    <h3 class="text-xs font-semibold text-slate-400 uppercase tracking-wider">Documents Indexés (<span id="notes-count">0</span>)</h3>
+                    <h3 class="text-xs font-semibold text-slate-400 uppercase tracking-wider">Coffre Local (<span id="notes-count">0</span>)</h3>
                     <input type="text" id="vault-search" placeholder="Filtrer..." oninput="app.searchVault(this.value)"
                         class="bg-slate-950 border border-slate-800 rounded-lg px-2.5 py-1 text-xs focus:outline-none focus:border-indigo-500 w-32">
                 </div>
                 <div id="vault-list" class="space-y-2 max-h-64 overflow-y-auto">
-                    <!-- Notes injectées ici -->
+                    <!-- Notes et photos injectées ici -->
                 </div>
             </div>
         </section>
 
     </main>
 
-    <!-- Barre de Navigation Mobile -->
+    <!-- Navigation Mobile -->
     <nav class="fixed bottom-0 left-0 right-0 bg-slate-900/95 backdrop-blur border-t border-slate-800 p-3 flex justify-around items-center z-40">
         <button onclick="app.switchTab('transfer')" id="nav-transfer" class="flex flex-col items-center text-indigo-400 space-y-1 transition">
             <i class="fa-solid fa-share-nodes text-lg"></i>
-            <span class="text-[10px] font-medium">P2P Partage</span>
+            <span class="text-[10px] font-medium">P2P Hub & Chat</span>
         </button>
         <button onclick="app.switchTab('vault')" id="nav-vault" class="flex flex-col items-center text-slate-400 hover:text-slate-200 space-y-1 transition">
             <i class="fa-solid fa-brain text-lg"></i>
-            <span class="text-[10px] font-medium">Coffre & IA</span>
+            <span class="text-[10px] font-medium">Coffre & Scanner</span>
         </button>
     </nav>
 
-    <!-- Logique JavaScript P2P & Gemini 3.6 Flash -->
+    <!-- Logique JavaScript Complète (P2P + Chat + Scanner + Gemini Vision) -->
     <script>
         class PeerSyncApp {
             constructor() {
@@ -225,7 +240,7 @@
                 this.myId = null;
                 this.incomingFileBuffer = [];
                 this.incomingFileMeta = null;
-                this.notes = JSON.parse(localStorage.getItem('peersync_notes') || '[]');
+                this.notes = JSON.parse(localStorage.getItem('peersync_notes_v3') || '[]');
                 this.apiKey = localStorage.getItem('peersync_gemini_key') || '';
                 
                 this.initPeer();
@@ -236,14 +251,11 @@
             initServiceWorker() {
                 if ('serviceWorker' in navigator) {
                     window.addEventListener('load', () => {
-                        navigator.serviceWorker.register('./sw.js')
-                            .then(reg => console.log('Service Worker enregistré !', reg.scope))
-                            .catch(err => console.log('Erreur SW :', err));
+                        navigator.serviceWorker.register('./sw.js').catch(err => console.log('SW err:', err));
                     });
                 }
             }
 
-            // --- GESTION PARAMÈTRES API ---
             openSettings() {
                 document.getElementById('gemini-api-key').value = this.apiKey;
                 document.getElementById('settings-modal').classList.remove('hidden');
@@ -258,10 +270,9 @@
                 this.apiKey = key;
                 localStorage.setItem('peersync_gemini_key', key);
                 this.closeSettings();
-                alert("Clé API Gemini enregistrée sur ton appareil !");
+                alert("Clé API Gemini enregistrée !");
             }
 
-            // --- GESTION P2P WEBRTC ---
             initPeer() {
                 const randomId = 'ps-' + Math.random().toString(36).substring(2, 8);
                 this.peer = new Peer(randomId);
@@ -277,8 +288,7 @@
                     this.setupConnection(conn);
                 });
 
-                this.peer.on('error', (err) => {
-                    console.error(err);
+                this.peer.on('error', () => {
                     document.getElementById('connection-status').innerText = 'Mode Hors-Ligne';
                     document.getElementById('connection-status').classList.remove('text-emerald-400');
                 });
@@ -287,13 +297,12 @@
             copyMyId() {
                 if (!this.myId) return;
                 navigator.clipboard.writeText(this.myId);
-                alert("Ton ID P2P copié : " + this.myId);
+                alert("ID P2P copié : " + this.myId);
             }
 
             connectToPeer() {
                 const targetId = document.getElementById('peer-input-id').value.trim();
-                if (!targetId) return alert("Entre l'ID du pair à connecter !");
-                
+                if (!targetId) return alert("Entre un ID valide !");
                 const conn = this.peer.connect(targetId);
                 this.setupConnection(conn);
             }
@@ -305,6 +314,7 @@
                     document.getElementById('connected-peer-id').innerText = this.conn.peer;
                     document.getElementById('active-peer-box').classList.remove('hidden');
                     document.getElementById('transfer-panel').classList.remove('opacity-50', 'pointer-events-none');
+                    document.getElementById('chat-panel').classList.remove('opacity-50', 'pointer-events-none');
                     document.getElementById('connection-status').innerText = 'Connecté en P2P';
                 });
 
@@ -322,9 +332,33 @@
                 this.conn = null;
                 document.getElementById('active-peer-box').classList.add('hidden');
                 document.getElementById('transfer-panel').classList.add('opacity-50', 'pointer-events-none');
+                document.getElementById('chat-panel').classList.add('opacity-50', 'pointer-events-none');
                 document.getElementById('connection-status').innerText = 'En ligne (P2P Prêt)';
             }
 
+            // --- CHAT P2P ---
+            sendChatMessage() {
+                const input = document.getElementById('chat-input');
+                const text = input.value.trim();
+                if (!text || !this.conn) return;
+
+                this.conn.send({ type: 'chat-msg', text: text });
+                this.appendChatBubble(text, true);
+                input.value = '';
+            }
+
+            appendChatBubble(text, isMe) {
+                const box = document.getElementById('chat-messages');
+                if (box.innerHTML.includes('Aucun message')) box.innerHTML = '';
+
+                const bubble = document.createElement('div');
+                bubble.className = `flex ${isMe ? 'justify-end' : 'justify-start'}`;
+                bubble.innerHTML = `<div class="${isMe ? 'bg-indigo-600 text-white' : 'bg-slate-800 text-slate-200'} px-3 py-1.5 rounded-xl max-w-[80%] break-words">${text}</div>`;
+                box.appendChild(bubble);
+                box.scrollTop = box.scrollHeight;
+            }
+
+            // --- TRANSFERT FICHIERS ---
             sendFile(input) {
                 const file = input.files[0];
                 if (!file || !this.conn) return;
@@ -341,7 +375,6 @@
                 reader.onload = (e) => {
                     this.conn.send({ type: 'file-chunk', data: e.target.result });
                     offset += e.target.result.byteLength;
-                    
                     const pct = Math.round((offset / file.size) * 100);
                     document.getElementById('progress-bar').style.width = pct + '%';
                     document.getElementById('transfer-pct').innerText = pct + '%';
@@ -355,32 +388,19 @@
                 };
 
                 const readNextChunk = () => {
-                    const slice = file.slice(offset, offset + CHUNK_SIZE);
-                    reader.readAsArrayBuffer(slice);
+                    reader.readAsArrayBuffer(file.slice(offset, offset + CHUNK_SIZE));
                 };
-
                 readNextChunk();
             }
 
-            sendNoteP2P(id) {
-                if (!this.conn) return alert("Connecte-toi d'abord à un pair dans l'onglet P2P Partage !");
-                const note = this.notes.find(n => n.id === id);
-                if (!note) return;
-
-                this.conn.send({ type: 'vault-note', note: note });
-                alert("Note envoyée instantanément au pair connecté !");
-            }
-
             handleIncomingData(data) {
-                if (data.type === 'vault-note') {
-                    this.notes.unshift({
-                        id: Date.now(),
-                        text: `[Reçu P2P] ${data.note.text}`,
-                        date: new Date().toLocaleDateString()
-                    });
-                    localStorage.setItem('peersync_notes', JSON.stringify(this.notes));
+                if (data.type === 'chat-msg') {
+                    this.appendChatBubble(data.text, false);
+                } else if (data.type === 'vault-note') {
+                    this.notes.unshift(data.note);
+                    localStorage.setItem('peersync_notes_v3', JSON.stringify(this.notes));
                     this.renderNotes();
-                    alert("Nouvelle note reçue en P2P et ajoutée à ton Coffre !");
+                    alert("Nouvel élément reçu en P2P !");
                 } else if (data.type === 'file-meta') {
                     this.incomingFileMeta = data;
                     this.incomingFileBuffer = [];
@@ -388,17 +408,14 @@
                     document.getElementById('transfer-status-text').innerText = `Réception : ${data.name}...`;
                 } else if (data.type === 'file-chunk') {
                     this.incomingFileBuffer.push(data.data);
-                    
                     const receivedSize = this.incomingFileBuffer.reduce((acc, buf) => acc + buf.byteLength, 0);
                     const pct = Math.min(100, Math.round((receivedSize / this.incomingFileMeta.size) * 100));
-                    
                     document.getElementById('progress-bar').style.width = pct + '%';
                     document.getElementById('transfer-pct').innerText = pct + '%';
 
                     if (receivedSize >= this.incomingFileMeta.size) {
                         const blob = new Blob(this.incomingFileBuffer, { type: this.incomingFileMeta.mime });
                         const url = URL.createObjectURL(blob);
-                        
                         this.addReceivedFileCard(this.incomingFileMeta.name, url, this.incomingFileMeta.size);
                         document.getElementById('transfer-status-text').innerText = 'Fichier reçu !';
                         setTimeout(() => document.getElementById('progress-container').classList.add('hidden'), 3000);
@@ -409,47 +426,92 @@
             addReceivedFileCard(name, url, size) {
                 const list = document.getElementById('received-files-list');
                 if (list.innerHTML.includes('Aucun fichier')) list.innerHTML = '';
-
                 const sizeKB = Math.round(size / 1024);
                 const card = document.createElement('div');
                 card.className = 'bg-slate-950 border border-slate-800 p-3 rounded-xl flex items-center justify-between text-slate-200';
                 card.innerHTML = `
-                    <div class="truncate mr-2">
-                        <p class="font-medium truncate">${name}</p>
-                        <p class="text-[10px] text-slate-400">${sizeKB} Ko</p>
-                    </div>
-                    <a href="${url}" download="${name}" class="bg-indigo-600 hover:bg-indigo-500 text-white px-3 py-1.5 rounded-lg text-xs font-medium shrink-0">
-                        <i class="fa-solid fa-download mr-1"></i> Sauver
-                    </a>
+                    <div class="truncate mr-2"><p class="font-medium truncate">${name}</p><p class="text-[10px] text-slate-400">${sizeKB} Ko</p></div>
+                    <a href="${url}" download="${name}" class="bg-indigo-600 hover:bg-indigo-500 text-white px-3 py-1.5 rounded-lg text-xs font-medium shrink-0"><i class="fa-solid fa-download"></i></a>
                 `;
                 list.prepend(card);
             }
 
-            // --- NAVIGATION ---
-            switchTab(tab) {
-                const isTransfer = tab === 'transfer';
-                document.getElementById('tab-transfer').classList.toggle('hidden', !isTransfer);
-                document.getElementById('tab-vault').classList.toggle('hidden', isTransfer);
+            // --- SCANNER CAMÉRA & COFFRE ---
+            scanCameraDocument(input) {
+                const file = input.files[0];
+                if (!file) return;
 
-                document.getElementById('nav-transfer').className = isTransfer ? 'flex flex-col items-center text-indigo-400 space-y-1 transition' : 'flex flex-col items-center text-slate-400 hover:text-slate-200 space-y-1 transition';
-                document.getElementById('nav-vault').className = !isTransfer ? 'flex flex-col items-center text-indigo-400 space-y-1 transition' : 'flex flex-col items-center text-slate-400 hover:text-slate-200 space-y-1 transition';
+                const reader = new FileReader();
+                reader.onload = async (e) => {
+                    const base64Data = e.target.result;
+                    let desc = "[Scan Caméra] Image enregistrée";
+
+                    // Si la clé API est présente, analyse immédiate avec Gemini Vision
+                    if (this.apiKey && navigator.onLine) {
+                        desc = await this.analyzeImageWithGemini(base64Data, file.type);
+                    }
+
+                    this.notes.unshift({
+                        id: Date.now(),
+                        text: desc,
+                        image: base64Data,
+                        date: new Date().toLocaleDateString()
+                    });
+                    localStorage.setItem('peersync_notes_v3', JSON.stringify(this.notes));
+                    this.renderNotes();
+                    alert("Photo scannée et indexée dans le coffre !");
+                };
+                reader.readAsDataURL(file);
             }
 
-            // --- COFFRE & IA GEMINI 3.6 FLASH ---
+            async outfielderImage(base64, mime) {
+                // Helper pour extraire le base64 pur
+                return base64.split(',')[1];
+            }
+
+            async analyzeImageWithGemini(dataUrl, mimeType) {
+                try {
+                    const base64Clean = dataUrl.split(',')[1];
+                    const response = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/gemini-3.6-flash:generateContent?key=${this.apiKey}`, {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify({
+                            contents: [{
+                                parts: [
+                                    { text: "Analyse cette image document ou technique. Extrais tout le texte visible, résume le contenu et donne les points clés en français." },
+                                    { inline_data: { mime_type: mimeType, data: base64Clean } }
+                                ]
+                            }]
+                        })
+                    });
+                    const data = await response.json();
+                    return data.candidates?.[0]?.content?.parts?.[0]?.text || "[Scan analysé par IA]";
+                } catch (err) {
+                    return "[Scan Caméra] Erreur analyse IA : " + err.message;
+                }
+            }
+
             saveNote() {
                 const text = document.getElementById('vault-note').value.trim();
                 if (!text) return;
-
                 this.notes.unshift({ id: Date.now(), text, date: new Date().toLocaleDateString() });
-                localStorage.setItem('peersync_notes', JSON.stringify(this.notes));
+                localStorage.setItem('peersync_notes_v3', JSON.stringify(this.notes));
                 document.getElementById('vault-note').value = '';
                 this.renderNotes();
             }
 
             deleteNote(id) {
                 this.notes = this.notes.filter(n => n.id !== id);
-                localStorage.setItem('peersync_notes', JSON.stringify(this.notes));
+                localStorage.setItem('peersync_notes_v3', JSON.stringify(this.notes));
                 this.renderNotes();
+            }
+
+            sendItemP2P(id) {
+                if (!this.conn) return alert("Connecte-toi d'abord à un pair !");
+                const item = this.notes.find(n => n.id === id);
+                if (!item) return;
+                this.conn.send({ type: 'vault-note', note: item });
+                alert("Élément envoyé en P2P !");
             }
 
             renderNotes(filtered = null) {
@@ -458,22 +520,19 @@
                 document.getElementById('notes-count').innerText = this.notes.length;
 
                 if (target.length === 0) {
-                    list.innerHTML = '<p class="text-xs text-slate-500 italic">Aucune note dans le coffre.</p>';
+                    list.innerHTML = '<p class="text-xs text-slate-500 italic">Aucun document dans le coffre.</p>';
                     return;
                 }
 
                 list.innerHTML = target.map(n => `
                     <div class="bg-slate-950 border border-slate-800/80 p-3 rounded-xl text-xs space-y-2">
+                        ${n.image ? `<img src="${n.image}" class="w-full h-32 object-cover rounded-lg mb-2 border border-slate-800">` : ''}
                         <p class="text-slate-200 whitespace-pre-wrap select-text">${n.text}</p>
                         <div class="flex justify-between items-center pt-1 border-t border-slate-900">
                             <span class="text-[10px] text-slate-500">${n.date}</span>
                             <div class="flex space-x-3">
-                                <button onclick="app.sendNoteP2P(${n.id})" class="text-indigo-400 hover:text-indigo-300" title="Envoyer en P2P">
-                                    <i class="fa-solid fa-share"></i>
-                                </button>
-                                <button onclick="app.deleteNote(${n.id})" class="text-slate-500 hover:text-rose-400" title="Supprimer">
-                                    <i class="fa-solid fa-trash"></i>
-                                </button>
+                                <button onclick="app.sendItemP2P(${n.id})" class="text-indigo-400 hover:text-indigo-300"><i class="fa-solid fa-share"></i></button>
+                                <button onclick="app.deleteNote(${n.id})" class="text-slate-500 hover:text-rose-400"><i class="fa-solid fa-trash"></i></button>
                             </div>
                         </div>
                     </div>
@@ -494,78 +553,46 @@
             async askVaultAI() {
                 const promptInput = document.getElementById('ai-prompt');
                 const question = promptInput.value.trim();
-                if (!question) return;
-
-                if (this.notes.length === 0) {
-                    return alert("Ton coffre est vide ! Ajoute d'abord quelques notes ou documents.");
-                }
+                if (!question || this.notes.length === 0) return alert("Ajoute des notes ou scanne des documents d'abord !");
 
                 const responseBox = document.getElementById('ai-response-box');
                 const responseContent = document.getElementById('ai-response-content');
                 const btn = document.getElementById('ai-ask-btn');
 
                 responseBox.classList.remove('hidden');
-                responseContent.innerHTML = '<span class="text-indigo-400 animate-pulse"><i class="fa-solid fa-circle-notch fa-spin mr-1.5"></i> Analyse en cours avec gemini-3.6-flash...</span>';
+                responseContent.innerHTML = '<span class="text-indigo-400 animate-pulse"><i class="fa-solid fa-circle-notch fa-spin mr-1.5"></i> Analyse avec gemini-3.6-flash...</span>';
                 btn.disabled = true;
 
                 if (!this.apiKey || !navigator.onLine) {
-                    setTimeout(() => {
-                        const fallback = this.localOfflineSearch(question);
-                        responseContent.innerText = fallback;
-                        btn.disabled = false;
-                    }, 400);
+                    responseContent.innerText = "Mode Hors-Ligne : Impossible d'interroger Gemini sans clé ou réseau.";
+                    btn.disabled = false;
                     return;
                 }
 
-                const contextText = this.notes.map((n, i) => `[Note ${i + 1} - ${n.date}]: ${n.text}`).join('\n\n');
-                const fullPrompt = `Tu es l'assistant intelligent intégré à PeerSync AI. Analyse uniquement les notes du coffre de l'utilisateur ci-dessous pour répondre précisément, clairement et en français à sa demande.\n\n--- CONTENU DU COFFRE ---\n${contextText}\n--- FIN DU COFFRE ---\n\nDemande de l'utilisateur : ${question}`;
+                const contextText = this.notes.map((n, i) => `[Doc ${i + 1} - ${n.date}]: ${n.text}`).join('\n\n');
+                const fullPrompt = `Tu es l'assistant de PeerSync AI. Analyse les documents et notes du coffre ci-dessous pour répondre précisément :\n\n${contextText}\n\nQuestion : ${question}`;
 
                 try {
                     const response = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/gemini-3.6-flash:generateContent?key=${this.apiKey}`, {
                         method: 'POST',
                         headers: { 'Content-Type': 'application/json' },
-                        body: JSON.stringify({
-                            contents: [{ parts: [{ text: fullPrompt }] }]
-                        })
+                        body: JSON.stringify({ contents: [{ parts: [{ text: fullPrompt }] }] })
                     });
-
                     const data = await response.json();
-                    
-                    if (data.error) {
-                        throw new Error(data.error.message || "Erreur API Gemini");
-                    }
-
-                    const answer = data.candidates?.[0]?.content?.parts?.[0]?.text || "Aucune réponse générée.";
-                    responseContent.innerText = answer;
-
-                } catch (error) {
-                    console.error(error);
-                    const fallback = this.localOfflineSearch(question);
-                    responseContent.innerText = `⚠️ Mode Secours Local activé (${error.message}) :\n\n${fallback}`;
+                    responseContent.innerText = data.candidates?.[0]?.content?.parts?.[0]?.text || "Pas de réponse.";
+                } catch (err) {
+                    responseContent.innerText = "Erreur : " + err.message;
                 } finally {
                     btn.disabled = false;
                 }
             }
 
-            localOfflineSearch(query) {
-                const words = query.toLowerCase().split(/\s+/).filter(w => w.length > 2);
-                if (words.length === 0) {
-                    return `Voici un aperçu de tes ${this.notes.length} notes enregistrées :\n` + 
-                           this.notes.slice(0, 3).map(n => `• ${n.text.substring(0, 100)}...`).join('\n');
-                }
-
-                const scored = this.notes.map(note => {
-                    const lower = note.text.toLowerCase();
-                    const score = words.reduce((acc, w) => acc + (lower.includes(w) ? 1 : 0), 0);
-                    return { note, score };
-                }).filter(item => item.score > 0).sort((a, b) => b.score - a.score);
-
-                if (scored.length === 0) {
-                    return "Aucune correspondance exacte trouvée hors-ligne. Vérifie ta connexion ou ta clé API Gemini pour une analyse sémantique complète.";
-                }
-
-                return "Résultats pertinents extraits localement :\n\n" + 
-                       scored.slice(0, 3).map(s => `📌 (${s.note.date}) : ${s.note.text}`).join('\n\n');
+            switchTab(tab) {
+                const isTransfer = tab === 'transfer';
+                document.getElementById('tab-transfer').classList.toggle('hidden', !isTransfer);
+                document.getElementById('tab-vault').classList.toggle('hidden', isTransfer);
+                document.getElementById('nav-transfer').className = isTransfer ? 'flex flex-col items-center text-indigo-400 space-y-1 transition' : 'flex flex-col items-center text-slate-400 hover:text-slate-200 space-y-1 transition';
+                document.getElementById('nav-vault').className = !isTransfer ? 'flex flex-col items-center text-indigo-400 space-y-1 transition' : 'flex flex-col items-center text-slate-400 hover:text-slate-200 space-y-1 transition';
             }
         }
 
